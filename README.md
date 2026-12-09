@@ -10,7 +10,7 @@ This is a github repo for the code and data* for Marie &amp; Mastrouk's forthcom
 
 This program collects French press articles published between **1 Sept 2025 and 31 March 2026** that talk about **artificial intelligence** and the **municipal elections**. It stores them in a database and exports them to Excel. It covers eleven outlets: Le Monde, Libération, Le Figaro, franceinfo, France 3 régions, ici (formerly France Bleu), Politico Europe, RFI, Sud Radio, L'Union and AFP. The AFP comes only through Europresse, because it has no public website of dispatches.
 
-The method is **rule-based and reproducible**, and no AI model is involved. An article is in the corpus when:
+The method is **rule-based and reproducible**, and no AI model is involved in the language processing. An article is in the corpus when:
 - it contains at least one **AI** term **AND** at least one **election** term (from `config.yaml`),
 - **AND** its publication date is inside the date range.
 
