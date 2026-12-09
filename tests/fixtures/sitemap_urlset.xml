@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9">
+  <url><loc>https://www.lemonde.fr/politique/article/2026/02/14/municipales-2026-l-ia-s-invite-dans-la-campagne_123.html</loc><lastmod>2026-02-15T08:00:00+01:00</lastmod></url>
+  <url><loc>https://www.lemonde.fr/sport/article/2026/02/14/le-psg-gagne_124.html</loc></url>
+  <url><loc>https://www.lemonde.fr/politique/article/2024/05/01/vieil-article-municipales_125.html</loc></url>
+  <url><loc>https://www.lemonde.fr/video/article/2026/02/14/deepfake-municipales_126.html</loc></url>
+  <url><loc>https://www.lemonde.fr/economie/article/sans-date-chatgpt_127.html</loc>
+       <news:news><news:publication_date>2026-03-01T10:00:00Z</news:publication_date><news:title>ChatGPT et les maires</news:title></news:news></url>
+</urlset>

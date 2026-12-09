@@ -1,0 +1,13 @@
+# Install with:  pip install -r requirements.txt
+httpx>=0.27            # downloading web pages
+tenacity>=8.2          # automatic retries with growing waits
+lxml>=5.0              # reading HTML and XML (sitemaps)
+trafilatura>=2.0       # extracting the article text from a news page
+feedparser>=6.0        # reading Google News RSS results
+googlenewsdecoder>=0.1 # turning news.google.com links into real article links
+PyYAML>=6.0            # reading config.yaml
+pandas>=2.0            # tables, Excel/CSV export
+openpyxl>=3.1          # writing .xlsx files
+mediacloud>=4.0        # optional: Media Cloud search (needs a free API key)
+pdfplumber>=0.11     # reading Europresse PDF exports (import-europresse)
+pytest>=8.0            # running the tests

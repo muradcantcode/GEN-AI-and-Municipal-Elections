@@ -1,0 +1,34 @@
+# ---------------------------------------------------------------
+# Copyright-protected texts: never push (see README §11)
+# ---------------------------------------------------------------
+# The database, Excel exports, CSVs and saved web pages (full texts)
+data/
+# Any copy of the database or the Excel exports, wherever it is
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.xlsx
+# Europresse exports (RIS + PDF contain full texts)
+europresse/
+*.ris
+*.pdf
+
+# Analysis outputs that could contain article prose. Aggregate figures
+# and tables are allowed; files with snippets or excerpts are not.
+*INTERNAL*
+*kwic*
+*annotate*
+**/cache/
+
+# ---------------------------------------------------------------
+# Local environment and editor files
+# ---------------------------------------------------------------
+.venv/
+__pycache__/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+.env

@@ -1,0 +1,377 @@
+# =====================================================================
+#  CONFIGURATION FILE  —  this is the main file you edit.
+#  Lines starting with "#" are comments and are ignored by the program.
+#  YAML rules: indentation (spaces, never tabs) matters; lists start with "-".
+# =====================================================================
+
+project:
+  name: "IA et municipales 2026"
+  # Change this every time you change the term lists, so each run in the
+  # database records which version of the search strategy produced it.
+  term_list_version: "v1.3"
+
+# ---------------------------------------------------------------------
+# DATE RANGE (inclusive). Format: YYYY-MM-DD
+# ---------------------------------------------------------------------
+dates:
+  start: "2025-09-01"
+  end: "2026-03-31"
+
+# ---------------------------------------------------------------------
+# WHERE FILES GO (relative to this folder)
+# ---------------------------------------------------------------------
+paths:
+  database: "data/corpus.db"
+  html_dir: "data/html"          # raw downloaded pages (compressed)
+  export_excel: "data/corpus.xlsx"
+  export_csv_dir: "data/csv"
+
+# ---------------------------------------------------------------------
+# POLITE HTTP SETTINGS
+# ---------------------------------------------------------------------
+http:
+  # Say who you are. Put a real contact (e.g. your institutional email)
+  # so site admins can reach you instead of just blocking you.
+  user_agent: "AcademicResearchBot/1.0 (research corpus: AI in French municipal elections 2026; contact: Mastroukmurad@gmail.com)"
+  delay_seconds: 2.0      # minimum wait between two requests to the SAME site
+  timeout_seconds: 30
+  max_retries: 4          # retries on network errors / 429 / 5xx, waiting longer each time
+  respect_robots_txt: true
+  # Sites that answer "429 too many requests" at the normal pace get a slower one (seconds):
+  slower_sites:
+    www.politico.eu: 5
+    archive.org: 3          # Internet Archive (fetch --via-archive)
+    web.archive.org: 3
+
+# ---------------------------------------------------------------------
+# OUTLETS
+#   name           : label used in the database and Excel
+#   domains        : web domains belonging to the outlet (first = main)
+#   url_must_contain: optional; only keep URLs containing one of these
+#                     (useful when two outlets share a domain)
+#   url_must_not_contain: drop URLs containing any of these (videos, live blogs, etc.)
+#   sitemaps       : extra sitemap URLs. The program ALSO reads the
+#                    "Sitemap:" lines in each domain's robots.txt automatically.
+#   allow_sitemap_words: read sitemaps that are normally skipped (e.g. videos) if their
+#                    address contains one of these
+#   read_undated_sitemaps: true -> also read sitemap files with no date in their
+#                    address (off by default: they are mostly non-article pages)
+#   paged_sitemaps : for sites whose sitemaps are paged lists per section (Libération)
+#   archive        : optional archive pages. {dd} {mm} {yyyy} are replaced by the
+#                    date, {page} by the page number (2, 3 ...). Without {dd}: monthly.
+#                    first_page_template: address of page 1, if different.
+#   prefilter_extra_terms: extra words for this outlet's web-address pre-filter
+#                    link_pattern is a regex an article link must match.
+#   extraction     : "precision" (default, strict) or "normal" (see extract.py)
+#   robots_sitemaps: false -> ignore the robots.txt sitemaps, use only `sitemaps:` (RFI)
+#   europresse_only: true  -> not scraped; articles come from import-europresse (AFP)
+#   europresse_names: other names this outlet has in Europresse
+#   paywall        : informational (true/false/partial)
+#
+#  Checked on 19 Nov 2026 (see README §8 for what was found per outlet).
+# ---------------------------------------------------------------------
+outlets:
+  - name: "Le Monde"
+    domains: ["www.lemonde.fr"]
+    # sitemaps: one per week (sitemap/articles/2025-09-01.xml ...), read from robots.txt
+    url_must_not_contain: ["/live/", "/video/", "/podcasts/", "/jeux/", "/en/", "/resultats-", "/codes-promo/"]
+    sitemaps: []
+    # The daily archive pages (archives-du-monde/02-03-2026/) are behind bot
+    # protection, and the weekly sitemaps already list every article, so no archive here.
+    paywall: partial
+
+  - name: "Libération"
+    domains: ["www.liberation.fr"]
+    url_must_not_contain: ["/video/", "/podcasts/", "/libeplus/", "/libeadvert/"]
+    # Libération's main sitemap only goes back a few months, so we read its
+    # per-section sitemaps instead (newest first, 100 articles per page).
+    paged_sitemaps:
+      url_template: "https://www.liberation.fr/arc/outboundfeeds/sitemap/category/{section}/?outputType=xml&from={offset}"
+      page_size: 100
+      max_offset: 9900       # the site refuses deeper pages
+      sections: ["politique", "societe", "economie", "international", "idees-et-debats",
+                 "sciences", "checknews", "culture", "environnement", "portraits", "lifestyle"]
+    paywall: partial
+
+  - name: "Le Figaro"
+    domains: ["www.lefigaro.fr"]
+    # sitemaps: one per day (sitemaps.lefigaro.fr/lefigaro.fr/articles/2026-02-14.xml), from robots.txt
+    url_must_not_contain: ["/video/", "/jardin/", "/recettes/", "/horoscope/", "/elections/resultats/"]
+    sitemaps: []
+    paywall: partial
+
+  - name: "franceinfo"
+    # francetvinfo.fr now redirects to franceinfo.fr. The FIRST domain is the one
+    # used for Google News searches (site:franceinfo.fr).
+    domains: ["www.franceinfo.fr", "www.francetvinfo.fr"]
+    # sitemaps: one per month (sitemap/2026-02-article.xml), from robots.txt
+    # + VIDEO sitemaps (sitemap/video/2026-01.xml): TV news reports (JT France 2/3,
+    # under /replay-jt/ or /elections/...). Their pages have a title, lead and a written
+    # summary, so they can be filtered like articles (column media_type = "video").
+    url_must_not_contain: ["/direct-", "/replay-radio/"]
+    sitemaps: ["https://www.franceinfo.fr/sitemap_video_index.xml"]
+    allow_sitemap_words: ["sitemap_video_index", "/sitemap/video/"]
+    paywall: false
+
+  - name: "France 3 régions"
+    domains: ["france3-regions.franceinfo.fr", "france3-regions.francetvinfo.fr"]
+    # sitemaps: one per region per YEAR (sitemaps/bretagne/sitemap_articles_2025.xml)
+    url_must_not_contain: ["/video/", "/replay"]
+    sitemaps: []
+    paywall: false
+
+  - name: "ici (ex-France Bleu)"
+    # francebleu.fr now redirects to ici.fr
+    domains: ["www.ici.fr", "www.francebleu.fr"]
+    # sitemaps: one per month (sitemap-2026-02-0.xml), from robots.txt
+    url_must_not_contain: ["/emissions/", "/podcasts/", "/programmes/"]
+    sitemaps: []
+    # Parts of the page removed BEFORE the text is read (XPath expressions). At the end
+    # of each article, ici shows two boxes of links to OTHER articles ("Continuez votre
+    # lecture", "Autour de chez vous"); without this, their teasers end up in the body and
+    # an unrelated article is kept because a teaser mentions AI and the mayor.
+    remove_from_page: ["//section[@id='recommendedSection']", "//section[@id='infoFeedSection']"]
+    paywall: false
+
+  - name: "Politico Europe"
+    domains: ["www.politico.eu"]
+    # Politico covers all of Europe: we keep everything, the AND-filter
+    # (AI term + French municipal term) does the selection.
+    # Politico has NO archive sitemap (checked Nov 2026: sitemap.xml, sitemap_index.xml,
+    # wp-sitemap.xml, post-sitemap.xml all return 404), but it has MONTHLY archive
+    # pages listing everything published: politico.eu/2026/03/, /2026/03/page/2/ ...
+    url_must_not_contain: ["/podcast/", "/newsletter/"]
+    sitemaps: []
+    archive:
+      first_page_template: "https://www.politico.eu/{yyyy}/{mm}/"
+      url_template: "https://www.politico.eu/{yyyy}/{mm}/page/{page}/"
+      link_pattern: '^https://www\.politico\.eu/article/[a-z0-9-]+/?$'
+      max_pages: 80          # ~45 pages per month in 2025-2026
+    # Politico's addresses are in English, so "ai" in an address really means AI
+    # (in French addresses it is usually "j-ai" = "j'ai"). Extra pre-filter words:
+    extraction: "normal"     # the strict mode only keeps the first ~3 paragraphs of Politico articles
+    prefilter_extra_terms: ["ai", "deepfake*", "chatbot*", "municipal*", "mayor*", "local election*",
+                            "disinformation", "artificial intelligence", "chatgpt", "openai", "mistral"]
+    paywall: partial
+
+  - name: "RFI"
+    domains: ["www.rfi.fr"]
+    # One sitemap per month: sitemaps/fr/2026/contents_202603.xml. robots.txt lists ~20
+    # languages, so robots_sitemaps is off and only the French index below is read.
+    sitemaps: ["https://www.rfi.fr/sitemaps/fr/index.xml"]
+    robots_sitemaps: false
+    url_must_contain: ["/fr/"]
+    # About half the items are podcast pages (radio programmes with a written summary):
+    # they are kept and labelled media_type = "audio" in Excel.
+    url_must_not_contain: ["/jeux-olympiques/", "/afrique-foot/"]
+    paywall: false
+
+  - name: "Sud Radio"
+    domains: ["www.sudradio.fr"]
+    # WordPress: post-sitemap.xml … post-sitemap37.xml (no dates in their names) + editorials.
+    # Show-episode, schedule, tag, category and presenter sitemaps are excluded.
+    read_undated_sitemaps: true
+    url_must_not_contain: ["emission-sitemap", "planning-sitemap", "programme-sitemap", "category-sitemap",
+                           "post_tag-sitemap", "redacteur-sitemap", "animateur-sitemap", "page-sitemap",
+                           "/emission/", "/emissions/", "/podcast"]
+    paywall: false
+
+  - name: "L'Union"
+    domains: ["www.lunion.fr"]
+    # Archive sitemaps (sitemaparchives-0.xml …, ~4,500 articles a month); the address
+    # contains the date (/id794787/article/2026-03-19/...), so the period is easy to select.
+    read_undated_sitemaps: true
+    paywall: partial
+
+  - name: "AFP"
+    domains: ["www.afp.com"]
+    # afp.com blocks all automated access and does not publish its dispatches: AFP comes
+    # ONLY from Europresse (add AFP to the Europresse query, then import-europresse).
+    europresse_only: true
+    europresse_names: ["AFP", "Agence France-Presse", "Agence France Presse", "Journal Internet AFP"]
+    paywall: true
+
+# ---------------------------------------------------------------------
+# DISCOVERY METHODS (how candidate URLs are found)
+# ---------------------------------------------------------------------
+discovery:
+  sitemaps: true          # read robots.txt + sitemap files
+  archives: true          # archive pages, for outlets that have an `archive:` section (Politico)
+  google_news: false      # OFF: Google's robots.txt forbids automated Google News searches.
+                          # Media Cloud below is the allowed alternative.
+  mediacloud: false       # needs a free API key, see README
+
+  # PRE-FILTER: fetching every article of 10 outlets for 7 months is
+  # 100,000+ pages (days of polite downloading). Options:
+  #   "none"      -> download everything (best recall, slowest)
+  #   "slug_any"  -> only download URLs whose address (slug) contains at
+  #                  least one search term from EITHER group (much faster;
+  #                  French news URLs contain the headline words)
+  # URLs found by google_news / mediacloud are keyword searches already,
+  # so they are ALWAYS downloaded, whatever this setting says.
+  prefilter: "slug_any"
+
+  google_news_settings:
+    # One query per outlet per week:  ("A term" OR ...) ("B term" OR ...) site:domain
+    # Keep these short: Google truncates long queries.
+    ai_query_terms: ["intelligence artificielle", "IA", "ChatGPT", "deepfake", "chatbot", "astroturfing", "AI"]
+    election_query_terms: ["municipales", "élections municipales", "municipal elections"]
+    window_days: 7
+    language: "fr"
+    country: "FR"
+
+  mediacloud_settings:
+    # Media Cloud query syntax (Boolean). Results are then limited to the outlet domains above.
+    query: '("intelligence artificielle" OR IA OR ChatGPT OR deepfake OR chatbot OR astroturfing OR "artificial intelligence") AND (municipales OR "élections municipales" OR "municipal elections")'
+    collection_ids: []    # e.g. a France national collection id from search.mediacloud.org
+    source_ids: []
+
+# ---------------------------------------------------------------------
+# SEARCH TERMS
+#
+# An article is KEPT when group "ai" is satisfied AND group "election" is satisfied
+# (AND the proximity rule, see require_proximity below).
+# A group is satisfied when the article contains:
+#     at least 1 STRONG term of that group,  OR
+#     at least `min_weak_distinct` DIFFERENT weak terms of that group.
+#
+# Each term is either a plain string, or a dictionary with options:
+#   term:            the text to find
+#   case_sensitive:  true  -> "IA" will not match "ia"   (default false)
+#   weak:            true  -> ambiguous term (see rule above) (default false)
+#   lang:            informational label ("fr" / "en")
+#   record_only:     true -> the term is listed in the results, but never counts for
+#                    inclusion (for product names that are also first names or common
+#                    words: "Jean-Claude", the mistral wind, "le chat"...)
+#   family:          optional label; "influence" = influence-operation vocabulary (see
+#                    the ai_basis column: articles kept ONLY thanks to these terms are labelled)
+#   url_prefilter:   false -> do not use this term for the web-address pre-filter
+#                    (for terms that only make sense with capitals: in addresses
+#                    everything is lowercase, so "AI" would match "j-ai" = "j'ai")
+#
+# Writing terms:
+#   - Accents are ignored automatically ("election" also finds "élection").
+#   - Whole words only: "IA" does not match inside "via" or "social".
+#   - A space also matches a hyphen: "intelligence artificielle" finds "intelligence-artificielle".
+#   - A * at the END of a word means "any ending": "municipale*" finds
+#     municipale, municipales; "truqu*" finds truqué, truquée, truquage...
+#   - Advanced: start a term with "re:" to write a raw regular expression.
+# ---------------------------------------------------------------------
+matching:
+  # How many DIFFERENT weak terms replace one strong term, per group.
+  # election: 3, because local news says "maire" and "mairie" all the time.
+  min_weak_distinct:
+    ai: 2
+    election: 3
+  # Proximity rule: keep an article only if an AI term is in its title/lead, OR in the
+  # same paragraph as an election term. Removes passing mentions (false: switch off).
+  require_proximity: true
+  # Paragraphs found word-for-word in this many articles of the same outlet are page
+  # clutter (news tickers, "read also" teasers) and are ignored. 0 = switch off.
+  boilerplate_min_articles: 5
+  snippet_chars: 120        # characters of context saved around each match
+
+  # Phrases removed BEFORE matching (false positives). Case-insensitive.
+  exclude:
+    - "Claude François"
+    - "Saint-Claude"
+    - "Claude Bartolone"
+    - "Le Chat noir"
+    - "Mistral gagnant"
+    - "vent de mistral"
+    - "le mistral souffle"
+    - "chat perché"
+    # L'Union prints this label above its AI-written summaries ("1. … 2. …"). It says
+    # how the PAPER works, not that AI is part of the election story: without this
+    # line, 7 short paywalled L'Union articles about local candidates were kept.
+    - "Résumé par IA, vérifié par la rédaction"
+
+  groups:
+    ai:
+      # --- general ---
+      - "intelligence* artificielle*"
+      - {term: "IA", case_sensitive: true}
+      - "IA générative*"
+      - {term: "AI", case_sensitive: true, lang: en, url_prefilter: false}
+      - {term: "artificial intelligence", lang: en}
+      - {term: "generative AI", lang: en}
+      - "LLM*"
+      - "modèle* de langage"
+      - "agent* conversationnel*"
+      - "chatbot*"
+      - "robot* conversationnel*"
+      - {term: "algorithme*", weak: true}
+      - {term: "assistant* virtuel*", weak: true}
+      # --- products & companies ---
+      - "ChatGPT"
+      - "OpenAI"
+      - "Anthropic"
+      - {term: "Claude", case_sensitive: true, weak: true, url_prefilter: false, record_only: true}
+      - {term: "Gemini", case_sensitive: true, weak: true, record_only: true}
+      - {term: "Mistral AI", case_sensitive: true}
+      - {term: "Mistral", case_sensitive: true, weak: true, url_prefilter: false, record_only: true}
+      - {term: "Le Chat", case_sensitive: true, weak: true, url_prefilter: false, record_only: true}
+      - "Grok"
+      - {term: "Copilot", weak: true, record_only: true}
+      - "Perplexity"
+      - "Midjourney"
+      - "DALL-E"
+      - {term: "Sora", case_sensitive: true, weak: true, url_prefilter: false, record_only: true}
+      # --- synthetic media ---
+      - "deepfake*"
+      - "deep fake*"
+      - "hypertrucage*"
+      - "vidéo* truquée*"
+      - "image* truquée*"
+      - "généré* par l'IA"
+      - "généré* par IA"
+      - "généré* par intelligence artificielle"
+      - "voix clonée*"
+      - "clonage de voix"
+      - "contenu* synthétique*"
+      # --- influence operations (as requested; weak ones need a 2nd weak term or a strong AI term) ---
+      # `family: influence` marks them. An article kept ONLY thanks to these terms gets
+      # ai_basis = "influence-operation terms only" in the results, so you can filter it
+      # or report it separately (foreign interference is not always about AI).
+      - {term: "astroturfing", family: influence}
+      - {term: "désinformation", weak: true, family: influence}
+      - {term: "mésinformation", weak: true, family: influence}
+      - {term: "manipulation de l'information", weak: true, family: influence}
+      - {term: "ingérence*", weak: true, family: influence}
+      - {term: "bots", weak: true, family: influence}
+      - {term: "fermes à trolls", weak: true, family: influence}
+      - {term: "faux comptes", weak: true, family: influence}
+      - {term: "Viginum", weak: true, family: influence}
+      - {term: "Storm-1516", weak: true, family: influence}
+      - {term: "Doppelgänger", weak: true, family: influence}
+      - {term: "Matriochka", weak: true, family: influence}
+      - {term: "disinformation", weak: true, lang: en, family: influence}
+
+    election:
+      - "municipales"
+      - "élection* municipale*"
+      - "scrutin municipal"
+      - "municipales 2026"
+      - {term: "conseil* municipa*", weak: true}
+      - "entre-deux-tours"
+      # unambiguous campaign phrases (articles that never write the word "municipales")
+      - "candidat* à la mairie"
+      - "course à la mairie"
+      - "brigu* la mairie"
+      - "conquête de la mairie"
+      - "campagne* municipale*"
+      - {term: "local elections", lang: en}
+      - {term: "municipal election*", lang: en}
+      - {term: "mayoral", lang: en}
+      - {term: "campagne électorale", weak: true}
+      - {term: "tête* de liste", weak: true}
+      - {term: "maire", weak: true}
+      - {term: "candidat*", weak: true}
+      - {term: "premier tour", weak: true}
+      - {term: "second tour", weak: true}
+      - {term: "électeur*", weak: true}
+      - {term: "propagande électorale", weak: true}
+      - {term: "Code électoral", weak: true}
+      - {term: "CNCCFP", weak: true}
+      - {term: "Arcom", weak: true}
+      - {term: "mairie*", weak: true}
