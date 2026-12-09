@@ -1,7 +1,10 @@
 # GEN-AI-and-Municipal-Elections
 This is a github repo for the code and data* for Marie &amp; Mastrouk's forthcoming paper "Gen-AI in the 2026 French Municipal Elections: A nuanced perspective on communicative innovations" 
 
-*data is tentative to confirming institutional licensing of europresse and outlet rules. Please email Mastroukmurad@gmail.com with the headline **"Outlet Data Request"** if wanted.
+*data is tentative to confirming institutional licensing of europresse and outlet rules. 
+
+Standard spiel:
+Data availability. Code, search terms and aggregate results are in this repository. Full article texts are protected by copyright and cannot be redistributed. A list of the articles (title, outlet, date, URL or Europresse identifier) is available on request; access to texts for verification purposes depends on Paris Cité institutions licensing terms. Contact: mastroukmurad [at] gmail [dot] com, subject "Data Request Elections 2026".
 
 
 ---
