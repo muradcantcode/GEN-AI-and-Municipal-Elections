@@ -1,3 +1,11 @@
+# GEN-AI-and-Municipal-Elections
+This is a github repo for the code and data* for Marie &amp; Mastrouk's forthcoming paper "Gen-AI in the 2026 French Municipal Elections: A nuanced perspective on communicative innovations" 
+
+*data is tentative to confirming institutional licensing of europresse and outlet rules.
+
+
+---
+
 # AI in the 2026 French municipal elections: press corpus builder
 
 This program collects French press articles published between **1 Sept 2025 and 31 March 2026** that talk about **artificial intelligence** and the **municipal elections**. It stores them in a database and exports them to Excel. It covers eleven outlets: Le Monde, Libération, Le Figaro, franceinfo, France 3 régions, ici (formerly France Bleu), Politico Europe, RFI, Sud Radio, L'Union and AFP. The AFP comes only through Europresse, because it has no public website of dispatches.
